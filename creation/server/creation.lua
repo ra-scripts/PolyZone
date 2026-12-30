@@ -1,22 +1,33 @@
+local FILE = "polyzone_created_zones.txt"
+
+-- These events write a file on the server, so they need the ace `admin` (add_ace group.admin admin allow)
+local function mayCreate(src)
+  if IsPlayerAceAllowed(src, "admin") then return true end
+  print(("[PolyZone] zone creation refused for player %s: missing ace 'admin'"):format(src))
+  return false
+end
+
+local function saveZone(output)
+  local resource = GetCurrentResourceName()
+  local created_zones = LoadResourceFile(resource, FILE) or ""
+  if not SaveResourceFile(resource, FILE, created_zones .. output, -1) then
+    print("[PolyZone] could not save " .. FILE .. ", copy the zone from here:\n" .. output)
+  end
+end
+
 RegisterNetEvent("polyzone:printPoly")
 AddEventHandler("polyzone:printPoly", function(zone)
-  local created_zones = LoadResourceFile(GetCurrentResourceName(), "polyzone_created_zones.txt") or ""
-  local output = created_zones .. parsePoly(zone)
-  SaveResourceFile(GetCurrentResourceName(), "polyzone_created_zones.txt", output, -1)
+  if mayCreate(source) then saveZone(parsePoly(zone)) end
 end)
 
 RegisterNetEvent("polyzone:printCircle")
 AddEventHandler("polyzone:printCircle", function(zone)
-  local created_zones = LoadResourceFile(GetCurrentResourceName(), "polyzone_created_zones.txt") or ""
-  local output = created_zones .. parseCircle(zone)
-  SaveResourceFile(GetCurrentResourceName(), "polyzone_created_zones.txt", output, -1)
+  if mayCreate(source) then saveZone(parseCircle(zone)) end
 end)
 
 RegisterNetEvent("polyzone:printBox")
 AddEventHandler("polyzone:printBox", function(zone)
-  local created_zones = LoadResourceFile(GetCurrentResourceName(), "polyzone_created_zones.txt") or ""
-  local output = created_zones .. parseBox(zone)
-  SaveResourceFile(GetCurrentResourceName(), "polyzone_created_zones.txt", output, -1)
+  if mayCreate(source) then saveZone(parseBox(zone)) end
 end)
 
 function round(num, numDecimalPlaces)
