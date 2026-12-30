@@ -120,6 +120,15 @@ function _drawWall(p1, p2, minZ, maxZ, r, g, b, a)
   DrawPoly(bottomRight,topLeft,bottomLeft,r,g,b,a)
 end
 
+-- Lid or floor of a box: 4 corners in order, visible from both sides
+local function _drawCap(p, z, r, g, b, a)
+  local p1, p2, p3, p4 = vector3(p[1].x, p[1].y, z), vector3(p[2].x, p[2].y, z), vector3(p[3].x, p[3].y, z), vector3(p[4].x, p[4].y, z)
+  DrawPoly(p1,p2,p3,r,g,b,a)
+  DrawPoly(p1,p3,p4,r,g,b,a)
+  DrawPoly(p3,p2,p1,r,g,b,a)
+  DrawPoly(p4,p3,p1,r,g,b,a)
+end
+
 function PolyZone:TransformPoint(point)
   -- No point transform necessary for regular PolyZones, unlike zones like Entity Zones, whose points can be rotated and offset
   return point
@@ -146,6 +155,7 @@ function PolyZone:draw(forceDraw)
     if i < #points then
       local p2 = self:TransformPoint(points[i+1])
       DrawLine(point.x, point.y, maxZ, p2.x, p2.y, maxZ, oR, oG, oB, 184)
+      DrawLine(point.x, point.y, minZ, p2.x, p2.y, minZ, oR, oG, oB, 184)
       _drawWall(point, p2, minZ, maxZ, wR, wG, wB, 48)
     end
   end
@@ -154,7 +164,16 @@ function PolyZone:draw(forceDraw)
     local firstPoint = self:TransformPoint(points[1])
     local lastPoint = self:TransformPoint(points[#points])
     DrawLine(firstPoint.x, firstPoint.y, maxZ, lastPoint.x, lastPoint.y, maxZ, oR, oG, oB, 184)
+    DrawLine(firstPoint.x, firstPoint.y, minZ, lastPoint.x, lastPoint.y, minZ, oR, oG, oB, 184)
     _drawWall(firstPoint, lastPoint, minZ, maxZ, wR, wG, wB, 48)
+  end
+
+  -- Close a box where it really ends (without minZ / maxZ the walls only follow the player)
+  if self.isBoxZone then
+    local corners = {}
+    for i=1, 4 do corners[i] = self:TransformPoint(points[i]) end
+    if self.maxZ then _drawCap(corners, maxZ, wR, wG, wB, 48) end
+    if self.minZ then _drawCap(corners, minZ, wR, wG, wB, 48) end
   end
 end
 
